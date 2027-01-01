@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mission Control</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1526;color:#e2e8f0;font:16px system-ui}main{max-width:1040px;margin:auto;padding:24px}h1{color:#93c5fd;margin-bottom:0}p{color:#b5c5db;line-height:1.6}.panel,article{background:#18253b;border:1px solid #31415d;border-radius:14px;padding:16px;margin:14px 0}button,input{font:inherit;background:#233a57;color:white;border:1px solid #45617c;border-radius:8px;padding:9px}button{cursor:pointer}img{width:100%;max-height:480px;object-fit:contain;background:#0b1120;border-radius:8px}a{color:#93c5fd}.bar{height:12px;border-radius:6px;background:#60a5fa}small{color:#a4b7d0}
+</style>
+<main><h1>Mission Control</h1><p>Explore NASA's Astronomy Picture of the Day feed.</p>
+<form id="form" class="panel"><label>APOD date <input type="date" id="day"></label> <button>Find date</button> <button type="button" id="latest">Recent feed</button></form>
+<p id="status" role="status"></p><section id="summary"></section><section id="feed"></section>
+<small>Data source <a href="https://science.nasa.gov/mission/hubble/multimedia/astronomy-picture-of-the-day/">NASA Astronomy Picture of the Day</a>. Image rights vary by credit.</small></main>
+<script>
+const $=id=>document.getElementById(id);
+function el(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+async function load(day){$("status").textContent="Loading NASA feed…";$("feed").replaceChildren();$("summary").replaceChildren();
+try{const r=await fetch("/api/apod"+(day?"?date="+encodeURIComponent(day):""));const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");if(!d.items.length){$("status").textContent="No entry found.";return}
+$("status").textContent=d.items.length+" entries loaded";
+const counts={};d.items.forEach(i=>counts[i.media_type]=(counts[i.media_type]||0)+1);
+const panel=el("div","");panel.className="panel";panel.append(el("h2","Media breakdown"));
+Object.entries(counts).forEach(([k,v])=>{panel.append(el("p",k+": "+v));const bar=el("div","");bar.className="bar";bar.style.width=100*v/d.items.length+"%";panel.append(bar)});$("summary").append(panel);
+d.items.forEach(i=>{const a=el("article","");a.append(el("small",i.date),el("h2",i.title));
+if(i.media_type==="image"&&/^https:\/\//i.test(i.image)){const img=document.createElement("img");img.src=i.image;img.alt=i.title;img.loading="lazy";a.append(img)}
+a.append(el("p",i.explanation));if(/^https:\/\//i.test(i.url)){const l=el("a","View NASA entry →");l.href=i.url;l.target="_blank";l.rel="noopener";a.append(l)}$("feed").append(a)})}
+catch(e){$("status").textContent=e.message}}
+$("form").onsubmit=e=>{e.preventDefault();load($("day").value)};$("latest").onclick=()=>load();load();
+</script></html>
